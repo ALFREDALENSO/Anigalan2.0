@@ -1,3 +1,4 @@
+import Shop from "./shop";
 import { db, inr, off, Product } from "@/lib/db";
 export const dynamic = "force-dynamic";
 
@@ -20,5 +21,6 @@ export default async function Home() {
     {!error && !all.length && <p id="new">New products are on the way.</p>}
     <Section id="new" title="New arrivals" items={all.slice(0, 8)} />
     <Section id="featured" title="Featured" items={all.filter(p => p.featured)} />
+    {all.length > 0 && <Shop items={all} />}
   </main>);
 }
