@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState, FormEvent } from "react";
+import Orders from "./orders-tab";
 import { db, inr, Product } from "@/lib/db";
 
 export default function Admin() {
@@ -9,6 +10,10 @@ export default function Admin() {
   const [files, setFiles] = useState<File[]>([]);
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
+  const [tab, setTab] = useState("products");
+  const [fresh, setFresh] = useState(0);
+  const count = async () => setFresh((await db.from("orders").select("id", { count: "exact", head: true }).eq("status", "Order Placed")).count ?? 0);
+  useEffect(() => { if (!ok) return; count(); const t = setInterval(count, 60000); return () => clearInterval(t); }, [ok]);
 
   async function load() {
     const { data: admin } = await db.rpc("is_admin");
@@ -64,7 +69,13 @@ export default function Admin() {
     <input name="password" type="password" placeholder="Password" required />
     <button>Sign in</button><p>{msg}</p></form></main>);
 
-  return (<main>
+  const menu = <div className="row">
+    <button className={tab === "products" ? "" : "alt"} onClick={() => setTab("products")}>Products</button>
+    <button className={tab === "orders" ? "" : "alt"} onClick={() => setTab("orders")}>Orders{fresh > 0 && ` (${fresh} new)`}</button>
+    <button className="alt" onClick={async () => { await db.auth.signOut(); setOk(false); }}>Log out</button></div>;
+  if (tab === "orders") return <main>{menu}<Orders onChange={count} /></main>;
+
+  return (<main>{menu}
     <h1>{edit ? "Edit product" : "Add product"}</h1>
     <form key={edit?.id ?? "new"} onSubmit={save}>
       <input name="name" placeholder="Product name" defaultValue={edit?.name} required />
